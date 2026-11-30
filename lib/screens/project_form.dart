@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:myportofolio_mobile/models/project.dart';
 import 'package:myportofolio_mobile/screens/login_screen.dart';
+import 'package:myportofolio_mobile/screens/project_list_screen.dart';
 import 'package:myportofolio_mobile/services/api_client.dart';
 import 'package:myportofolio_mobile/services/auth_state.dart';
 import 'package:myportofolio_mobile/widgets/left_drawer.dart';
@@ -47,6 +48,15 @@ class _ProjectFormPageState extends State<ProjectFormPage> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  void _resetForm() {
+    _formKey.currentState?.reset();
+    _titleController.clear();
+    _descriptionController.clear();
+    _techStackController.clear();
+    _projectUrlController.clear();
+    _imageUrlController.clear();
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -76,8 +86,8 @@ class _ProjectFormPageState extends State<ProjectFormPage> {
       );
       if (!mounted) return;
 
-      // 201 Created -> tampilkan dialog konfirmasi.
-      await showDialog<void>(
+      // 201 Created -> tampilkan dialog konfirmasi dengan pilihan lanjut.
+      final goToList = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('Proyek berhasil ditambahkan!'),
@@ -96,20 +106,30 @@ class _ProjectFormPageState extends State<ProjectFormPage> {
           ),
           actions: [
             TextButton(
-              child: const Text('OK'),
-              onPressed: () => Navigator.pop(context),
+              child: const Text('Tambah lagi'),
+              onPressed: () => Navigator.pop(context, false),
+            ),
+            TextButton(
+              child: const Text('Lihat daftar'),
+              onPressed: () => Navigator.pop(context, true),
             ),
           ],
         ),
       );
 
       if (!mounted) return;
-      _formKey.currentState!.reset();
-      _titleController.clear();
-      _descriptionController.clear();
-      _techStackController.clear();
-      _projectUrlController.clear();
-      _imageUrlController.clear();
+
+      if (goToList == true) {
+        // ProjectListScreen baru -> initState memanggil getProjects() lagi,
+        // jadi entri baru langsung muncul.
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const ProjectListScreen()),
+        );
+        return;
+      }
+
+      _resetForm();
     } on ApiException catch (e) {
       if (!mounted) return;
       if (e.statusCode == 401) {
